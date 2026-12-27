@@ -662,6 +662,13 @@ addEventListener('error', e => log(e.message));
 addEventListener('unhandledrejection', e => log(String(e.reason?.message || e.reason)));
 
 let controller, ready, registration;
+const BASE = new URL('./', location.href).pathname; // works in any folder
+// Name each step, and give up instead of waiting forever
+const step = (label, promise) => {
+  say('Connecting: ' + label);
+  return Promise.race([promise, new Promise((_, no) =>
+    setTimeout(() => no(new Error('Timed out while ' + label)), 30000))]);
+};
 const DEFAULT_WISP = 'wss://wisp.mercurywork.shop/';
 const NPM = 'https://cdn.jsdelivr.net/npm/@mercuryworkshop/';
 
@@ -683,14 +690,14 @@ async function versions() {
 async function start() {
   if (location.protocol === 'file:' || !navigator.serviceWorker)
     throw new Error('Run "python3 -m http.server" and open http://localhost:8000/YllwProxy.html');
-  const { c, s } = await versions();
-  registration = await navigator.serviceWorker.register('https://cdn.jsdelivr.net/gh/IELevy/yllw@main/sw.js?' + new URLSearchParams({ c, s }));
-  await navigator.serviceWorker.ready;
+  const { c, s } = await step('looking up versions', versions());
+  registration = await step('registering sw.js', navigator.serviceWorker.register(BASE + 'sw.js?' + new URLSearchParams({ c, s })));
+  await step('starting the service worker', navigator.serviceWorker.ready);
   if (!navigator.serviceWorker.controller)
-    await new Promise(r => navigator.serviceWorker.addEventListener('controllerchange', r, { once: true }));
-  await script('/scramjet/scramjet.js');
-  await script('/controller/controller.api.js');
-  await script(NPM + 'libcurl-transport@2/dist/index.js');
+    await step('waiting for the service worker (try reloading)', new Promise(r => navigator.serviceWorker.addEventListener('controllerchange', r, { once: true })));
+  await step('loading scramjet.js', script(BASE + 'scramjet/scramjet.js'));
+  await step('loading the controller', script(BASE + 'controller/controller.api.js'));
+  await step('loading libcurl', script(NPM + 'libcurl-transport@2/dist/index.js'));
 }
 async function connect() {
   say('Connecting');
@@ -700,8 +707,10 @@ async function connect() {
   if (controller) await controller.setTransport(transport);
   else {
     const made = new $scramjetController.Controller({
-      serviceworker: navigator.serviceWorker.controller || registration.active, transport });
-    await made.wait();
+      serviceworker: navigator.serviceWorker.controller || registration.active, transport,
+      config: { prefix: BASE + '~/sj/', scramjetPath: BASE + 'scramjet/scramjet.js',
+        wasmPath: BASE + 'scramjet/scramjet.wasm', injectPath: BASE + 'controller/controller.inject.js' } });
+    await step('starting the controller', made.wait());
     controller = made;
   }
   store.set('yllw-wisp3', url);
@@ -712,7 +721,7 @@ async function connect() {
 function realUrl(href, base) {
   try {
     const u = new URL(href, base);
-    const match = /^\/~\/sj\/[^/]+\/[^/]+\/(.+)$/.exec(u.pathname);
+    const match = /\/~\/sj\/[^/]+\/[^/]+\/(.+)$/.exec(u.pathname);
     if (match) {
       const url = decodeURIComponent(match[1]);
       return url + (url.includes('?') ? '' : u.search) + u.hash;
@@ -759,7 +768,7 @@ function watchFrame(tab) {
     hookWindow(frame.contentWindow, tab);
     try {
       const here = frame.contentWindow.location;
-      const match = /^\/~\/sj\/[^/]+\/[^/]+\/(.+)$/.exec(here.pathname);
+      const match = /\/~\/sj\/[^/]+\/[^/]+\/(.+)$/.exec(here.pathname);
       if (!match) return;
       let url = decodeURIComponent(match[1]);
       if (here.search && !url.includes('?')) url += here.search;

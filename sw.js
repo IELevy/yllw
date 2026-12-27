@@ -1,11 +1,12 @@
 // Versions arrive in the address: sw.js?c=<controller>&s=<scramjet>
 const query = new URL(self.location.href).searchParams;
 const NPM = 'https://cdn.jsdelivr.net/npm/@mercuryworkshop/';
+const BASE = new URL('./', self.location.href).pathname; // the folder this file is in
 const files = {
-  '/controller/': `${NPM}scramjet-controller@${query.get('c')}/dist/`,
-  '/scramjet/': `${NPM}scramjet@${query.get('s')}/dist/`
+  [BASE + 'controller/']: `${NPM}scramjet-controller@${query.get('c')}/dist/`,
+  [BASE + 'scramjet/']: `${NPM}scramjet@${query.get('s')}/dist/`
 };
-importScripts(files['/controller/'] + 'controller.sw.js');
+importScripts(files[BASE + 'controller/'] + 'controller.sw.js');
 
 self.addEventListener('install', () => self.skipWaiting());
 self.addEventListener('activate', e => e.waitUntil(self.clients.claim()));
