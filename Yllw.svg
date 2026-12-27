@@ -684,7 +684,7 @@ async function start() {
   if (location.protocol === 'file:' || !navigator.serviceWorker)
     throw new Error('Run "python3 -m http.server" and open http://localhost:8000/YllwProxy.html');
   const { c, s } = await versions();
-  registration = await navigator.serviceWorker.register('/sw.js?' + new URLSearchParams({ c, s }));
+  registration = await navigator.serviceWorker.register('https://cdn.jsdelivr.net/gh/IELevy/yllw@main/sw.js?' + new URLSearchParams({ c, s }));
   await navigator.serviceWorker.ready;
   if (!navigator.serviceWorker.controller)
     await new Promise(r => navigator.serviceWorker.addEventListener('controllerchange', r, { once: true }));
