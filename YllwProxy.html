@@ -1,0 +1,869 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+* { box-sizing: border-box; }
+html, body {
+  width:100%; height:100%; min-height:100%; margin:0; overflow:hidden;
+}
+:root {
+  color-scheme:dark;
+  --yellow:#ffe51c; --orange:#ff6a16; --ink:#050505;
+  --paper:#f4f1db; --muted:#697785;
+}
+body {
+  position:relative; overflow:hidden;
+  background:
+    radial-gradient(circle at 92% 10%,rgba(255,91,22,.06),transparent 13%),
+    radial-gradient(circle at 19% 90%,rgba(255,106,22,.07),transparent 15%),
+    linear-gradient(135deg,#050505 0%,#11131a 48%,#020202 100%);
+  color:#f4f1db; font-family:"Courier New",Courier,monospace;
+}
+body:before {
+  content:""; position:absolute; inset:0;
+  background:linear-gradient(120deg,rgba(255,255,255,.11),rgba(255,255,255,.015) 32%,transparent 62%);
+  pointer-events:none;
+}
+.shell {
+  position:relative; width:100%; min-height:100%;
+  padding:clamp(20px,4.7vw,68px); padding-top:0;
+}
+.topbar {
+  height:clamp(88px,14vh,126px); display:flex;
+  align-items:center; justify-content:space-between;
+  border-bottom:1px solid rgba(255,229,28,.24);
+}
+.brand {
+  display:flex; align-items:baseline; gap:16px; color:#ffe51c;
+  letter-spacing:0; text-decoration:none;
+  text-shadow:0 0 18px rgba(255,229,28,.55);
+}
+.brand strong { font-size:46px; line-height:1; }
+.brand span {
+  color:#ff7a16; font-size:11px; font-weight:700;
+  letter-spacing:4px; text-transform:uppercase;
+}
+.main {
+  display:grid; grid-template-columns:clamp(210px,20vw,286px) minmax(0,1fr);
+  gap:clamp(24px,3.3vw,48px);
+  height:calc(100% - clamp(88px,14vh,126px));
+  min-height:0; padding-top:clamp(32px,6.9vh,62px);
+}
+.main section { min-width:0; }
+@media(max-width:900px) {
+  .shell { padding:0 24px; }
+  .topbar { height:82px; }
+  .main {
+    grid-template-columns:180px minmax(0,1fr); gap:24px;
+    height:calc(100% - 82px); padding-top:28px;
+  }
+  .rail { padding-right:18px; }
+  .brand strong { font-size:36px; }
+  .search-title { font-size:clamp(64px,11vw,96px); }
+  .search-field { padding:0 16px; }
+}
+@media(max-height:650px) {
+  .topbar { height:72px; }
+  .main { height:calc(100% - 72px); padding-top:18px; }
+  .search-title { margin:8px 0 16px; font-size:64px; }
+  .search { height:62px; }
+  .rail-item { min-height:52px; }
+}
+.search-title {
+  width:100%; margin:12px 0 24px; color:#ffe51c;
+  font-size:clamp(64px,8vw,96px); line-height:.9;
+  text-align:center; letter-spacing:0;
+  text-shadow:0 0 28px rgba(255,229,28,.58),8px 8px 0 rgba(255,106,22,.16);
+}
+.search {
+  display:grid; grid-template-columns:1fr 70px; height:70px;
+  border:1px solid rgba(255,229,28,.55);
+  background:rgba(5,5,6,.84);
+  box-shadow:0 18px 60px rgba(0,0,0,.45),inset 0 0 24px rgba(255,229,28,.025);
+}
+.search-field {
+  display:flex; align-items:center; gap:16px; min-width:0; padding:0 24px;
+}
+.prompt { flex:none; color:#ff6a16; font-size:15px; font-weight:700; }
+.search-field input {
+  width:100%; min-width:0; border:0; outline:0; background:transparent;
+  color:#f4f1db; font:15px "Courier New",Courier,monospace;
+}
+.search-field input::placeholder { color:#697785; opacity:1; }
+.go {
+  display:grid; place-items:center; border:0;
+  border-left:1px solid rgba(255,229,28,.55); border-radius:0;
+  background:#ffe51c; color:#090909;
+  font:700 26px "Courier New",Courier,monospace; cursor:pointer;
+}
+.go:hover,.go:focus-visible { background:#fff36a; outline:3px solid #168cff; outline-offset:-3px; }
+.search:focus-within {
+  border-color:#ffe51c;
+  box-shadow:0 18px 60px rgba(0,0,0,.45),0 0 24px rgba(255,229,28,.12);
+}
+.rail {
+  border-right:1px solid rgba(255,106,22,.32); padding:8px 28px 0 0;
+}
+.rail h2 {
+  margin:0 0 18px; color:#ff7a16; font-size:11px;
+  letter-spacing:3px; text-transform:uppercase;
+}
+.rail-item {
+  display:grid; grid-template-columns:34px 1fr; align-items:center;
+  width:100%; min-height:58px; padding:0; border:0;
+  border-bottom:1px solid #33271f; background:transparent;
+  color:inherit; font:inherit; text-align:left; text-decoration:none; cursor:pointer;
+}
+.rail-item:hover,.rail-item:focus-visible { background:rgba(255,106,22,.1); outline:0; }
+.rail-item:hover strong,.rail-item:focus-visible strong { color:#ff7a16; }
+.rail-item .icon {
+  display:grid; width:22px; height:22px; place-items:center; color:#ff7a16;
+}
+.rail-item .icon svg { width:18px; height:18px; }
+.rail-item strong { color:#dedbd0; font-size:13px; font-weight:700; }
+.footer {
+  position:absolute; left:clamp(24px,4.7vw,68px); right:clamp(24px,4.7vw,68px);
+  bottom:clamp(18px,4vh,37px); display:flex; justify-content:space-between;
+  border-top:1px solid #242934; padding-top:18px;
+  color:#4f5964; font-size:9px; letter-spacing:2px; text-transform:uppercase;
+}
+.footer span:last-child { color:#ff6a16; }
+.settings-overlay[hidden] { display:none; }
+.settings-overlay {
+  position:fixed; z-index:10; inset:0; display:grid; place-items:center;
+  padding:20px; background:rgba(0,0,0,.78);
+}
+.settings-dialog {
+  position:relative;
+  width:min(520px,calc(100vw - 40px)); max-height:min(88vh,760px);
+  overflow-y:auto; padding:28px;
+  border:1px solid rgba(255,229,28,.55);
+  background:#11131a; color:#f4f1db;
+  font:13px "Courier New",Courier,monospace;
+}
+.settings-dialog h2 {
+  margin:0 0 24px; color:#ffe51c; font-size:18px; text-transform:uppercase;
+}
+.settings-dialog label {
+  display:block; margin-bottom:8px; color:#ff7a16;
+  font-size:11px; letter-spacing:1px; text-transform:uppercase;
+}
+.settings-dialog input {
+  width:100%; padding:12px; border:1px solid rgba(255,229,28,.45);
+  border-radius:0; background:#050506; color:#f4f1db; font:inherit;
+}
+.settings-dialog select {
+  width:100%; padding:12px; border:1px solid rgba(255,229,28,.45);
+  border-radius:0; background:#050506; color:#f4f1db; font:inherit;
+}
+.settings-dialog input:focus-visible,.settings-dialog select:focus-visible {
+  outline:2px solid #168cff;
+}
+.settings-dialog #log-wrap {
+  margin-top:20px; border-top:1px solid rgba(255,229,28,.28); padding-top:14px;
+}
+.settings-dialog #log-wrap summary {
+  color:#ff7a16; cursor:pointer; font-size:11px;
+  letter-spacing:1px; text-transform:uppercase;
+}
+.settings-dialog #log {
+  max-height:180px; overflow:auto; margin:12px 0 0; padding:10px;
+  border:1px solid #292b32; background:#050506; color:#ffb17a;
+  white-space:pre-wrap; overflow-wrap:anywhere;
+  font:11px/1.45 "Courier New",Courier,monospace;
+}
+.settings-status {
+  min-height:16px; margin:10px 0 0; color:#ff9a54;
+  font-size:11px; line-height:1.4;
+}
+.settings-actions {
+  display:flex; justify-content:flex-end; gap:12px; margin-top:20px;
+}
+.settings-actions button {
+  padding:10px 14px; border:1px solid #ff6a16; border-radius:0;
+  background:transparent; color:#f4f1db; font:inherit; cursor:pointer;
+}
+.settings-actions button[type="submit"] {
+  border-color:#ffe51c; background:#ffe51c; color:#090909; font-weight:700;
+}
+.settings-actions button:disabled { cursor:wait; opacity:.6; }
+.settings-actions button:hover,.settings-actions button:focus-visible {
+  outline:2px solid #168cff; outline-offset:2px;
+}
+.browser { min-width:0; min-height:0; }
+.status {
+  height:28px; padding:8px 2px 0; color:var(--muted);
+  font-size:10px; letter-spacing:1px; text-transform:uppercase;
+}
+.viewport {
+  display:none; width:100%; height:calc(100% - 174px); min-height:260px;
+  border:1px solid rgba(255,229,28,.34); background:#fff;
+}
+.browser.active .search-title { display:none; }
+.browser.active .viewport { display:block; }
+.browser.active .search { height:58px; }
+.browser.active .status { height:20px; }
+
+/* Functional proxy controls */
+.rail { display:flex; flex-direction:column; }
+.rail-spacer { flex:1; }
+.browser { display:flex; flex-direction:column; height:100%; min-height:0; }
+.search { flex:none; grid-template-columns:auto minmax(0,1fr) 70px; }
+.back-button {
+  min-width:76px; padding:0 14px; border:0;
+  border-right:1px solid rgba(255,229,28,.35);
+  border-radius:0; background:transparent; color:#ff7a16;
+  font:700 12px "Courier New",monospace; cursor:pointer;
+}
+.back-button:hover,.back-button:focus-visible {
+  background:rgba(255,106,22,.1); outline:2px solid #168cff; outline-offset:-2px;
+}
+.search-field input { border:0; outline:0; }
+#view {
+  display:flex; flex:1; min-height:0; width:100%;
+  border:1px solid rgba(255,229,28,.34); background:#fff;
+}
+#view iframe { display:block; flex:1; width:100%; height:100%; min-height:260px; border:0; background:#fff; }
+#log-wrap { flex:none; color:var(--muted); font-size:10px; letter-spacing:1px; }
+#log-wrap summary { padding:5px 2px; cursor:pointer; text-transform:uppercase; }
+#log { max-height:22vh; overflow:auto; white-space:pre-wrap; margin:0; padding:8px; border:1px solid #33271f; color:#ff9a54; }
+#conn { display:grid; gap:12px; }
+#conn select,#conn input {
+  width:100%; min-width:0; padding:12px;
+  border:1px solid rgba(255,229,28,.45); border-radius:0;
+  background:#050506; color:#f4f1db; font:inherit;
+}
+#conn button {
+  padding:10px 14px; border:1px solid #ffe51c; border-radius:0;
+  background:#ffe51c; color:#090909; font:700 13px "Courier New",monospace; cursor:pointer;
+}
+#conn button:hover,#conn button:focus-visible { outline:2px solid #168cff; outline-offset:2px; }
+#token[hidden] { display:none; }
+.browser.active .search-title { display:none; }
+
+/* Compact navigation and full-size browsing workspace */
+.shell {
+  height:100dvh; min-height:0; padding:0 22px;
+  display:flex; flex-direction:column;
+}
+.topbar { flex:none; height:58px; min-height:58px; }
+.main {
+  flex:1; min-height:0; height:auto; padding-top:12px; padding-bottom:12px;
+  gap:16px; grid-template-columns:58px minmax(0,1fr);
+}
+.rail {
+  min-width:0; padding:0 8px 0 0; overflow:hidden;
+  transition:width .18s ease,padding .18s ease;
+}
+.menu-toggle {
+  display:flex; align-items:center; justify-content:center; gap:9px;
+  width:100%; min-height:38px; margin:0 0 10px; padding:0 8px;
+  border:1px solid rgba(255,229,28,.28); background:rgba(255,229,28,.045);
+  color:var(--yellow); font:700 11px "Courier New",monospace;
+  letter-spacing:1px; cursor:pointer; white-space:nowrap;
+}
+.menu-toggle:hover,.menu-toggle:focus-visible { outline:2px solid #168cff; outline-offset:1px; }
+.menu-toggle span:first-child { font-size:17px; }
+.menu-label { display:none; }
+.rail h2 { display:none; }
+.rail-item { min-height:42px; grid-template-columns:1fr; justify-items:center; padding:0; }
+.rail-item strong { display:none; }
+.rail-item .icon { width:100%; }
+.rail-spacer { display:none; }
+.main.menu-expanded { grid-template-columns:158px minmax(0,1fr); }
+.main.menu-expanded .rail { padding-right:12px; }
+.main.menu-expanded .menu-toggle { justify-content:flex-start; }
+.main.menu-expanded .menu-label { display:inline; }
+.main.menu-expanded .rail-item {
+  grid-template-columns:30px 1fr; justify-items:stretch; padding:0 6px;
+}
+.main.menu-expanded .rail-item strong { display:block; }
+.browser { height:100%; min-height:0; gap:0; justify-content:center; }
+.browser:not(.active) .search {
+  align-self:center; width:min(100%,820px); height:70px; min-height:70px;
+  grid-template-columns:minmax(0,1fr) 62px;
+}
+.browser:not(.active) .search-title { margin:0 0 22px; }
+.browser:not(.active) .status { align-self:center; width:min(100%,820px); }
+.browser.active { justify-content:flex-start; }
+.browser.active .search { position:relative; z-index:2; width:100%; height:46px; min-height:46px; }
+.back-button,.forward-button { display:none; }
+.browser.active .back-button,.browser.active .forward-button {
+  display:block; min-width:0; width:38px; padding:0 4px; border:0;
+  border-right:1px solid rgba(255,229,28,.25); color:#ff7a16;
+  font:700 10px "Courier New",monospace;
+}
+.browser.active .search { grid-template-columns:38px 38px minmax(0,1fr) 46px; }
+.back-button:disabled,.forward-button:disabled { opacity:.28; cursor:default; }
+.browser.active .status {
+  order:3; flex:none; height:18px; padding-top:4px; font-size:9px;
+}
+#view {
+  display:none; flex:1 1 auto; min-height:0; width:100%;
+  margin-top:8px; overflow:hidden;
+}
+.browser.active #view { display:flex; order:2; margin-top:8px; }
+#view iframe { min-height:0; }
+#log-wrap { order:4; max-height:76px; overflow:auto; }
+#log { max-height:48px; }
+.browser.active .search-title { display:none; }
+.footer {
+  position:static; flex:none; height:25px; padding-top:6px;
+  margin-top:0; font-size:8px;
+}
+
+/* Settings dialog close button and tab navigation */
+.settings-heading {
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  margin-bottom:20px;
+}
+.settings-dialog .settings-heading h2 {
+  margin:0;
+}
+.close-settings {
+  display:grid;
+  place-items:center;
+  width:34px;
+  height:34px;
+  padding:0;
+  border:1px solid #ff6a16;
+  border-radius:0;
+  background:transparent;
+  color:#ff6a16;
+  font:700 26px/1 "Courier New",monospace;
+  cursor:pointer;
+}
+.close-settings:hover,
+.close-settings:focus-visible {
+  background:#ff6a16;
+  color:#090909;
+  outline:2px solid #168cff;
+  outline-offset:2px;
+}
+.settings-tabs {
+  display:grid;
+  grid-template-columns:repeat(3,minmax(0,1fr));
+  border-bottom:1px solid rgba(255,229,28,.35);
+  margin-bottom:20px;
+}
+.settings-tab {
+  min-width:0;
+  padding:12px 5px;
+  border:0;
+  border-bottom:2px solid transparent;
+  background:transparent;
+  color:#89919a;
+  font:700 10px "Courier New",monospace;
+  text-transform:uppercase;
+  letter-spacing:.5px;
+  cursor:pointer;
+}
+.settings-tab[aria-selected="true"] {
+  border-bottom-color:#ffe51c;
+  color:#ffe51c;
+}
+.settings-tab:hover,
+.settings-tab:focus-visible {
+  color:#ff7a16;
+  outline:2px solid #168cff;
+  outline-offset:-2px;
+}
+.settings-panel[hidden] { display:none; }
+.settings-panel { min-width:0; }
+.settings-panel > label { margin-top:14px; }
+.settings-panel > label:first-child { margin-top:0; }
+
+@media(max-width:620px) {
+  .shell { padding:0 12px; }
+  .topbar { height:50px; min-height:50px; }
+  .main { grid-template-columns:48px minmax(0,1fr); gap:10px; padding-top:8px; }
+  .main.menu-expanded { grid-template-columns:132px minmax(0,1fr); }
+  .rail {
+    border-right:1px solid rgba(255,106,22,.32); border-bottom:0; padding-right:6px;
+  }
+  .main.menu-expanded .rail { padding-right:8px; }
+  .footer { left:auto; right:auto; }
+  .search { grid-template-columns:54px minmax(0,1fr) 46px; }
+  .back-button { min-width:54px; padding:0 5px; }
+  .settings-dialog { padding:20px; }
+  .settings-tab { font-size:9px; }
+}
+@media(max-height:520px) {
+  .topbar { height:42px; min-height:42px; }
+  .main { padding-top:5px; padding-bottom:5px; }
+  .footer { height:18px; padding-top:3px; }
+}
+/* tabs and toolbar */
+.topbar { gap:18px; justify-content:flex-start; }
+#tabs { display:flex; flex:1; min-width:0; align-self:flex-end; align-items:flex-end; gap:2px; }
+.tab { display:flex; align-items:center; flex:0 1 210px; min-width:0; height:36px; border-radius:10px 10px 0 0; background:#14161d; color:#89919a; }
+.tab.on { background:#2a2d37; color:#ffe51c; }
+.tab button, #new-tab { border:0; background:transparent; color:inherit; font:700 11px "Courier New",monospace; cursor:pointer; }
+.tab .title { flex:1; min-width:0; height:100%; padding:0 4px 0 12px; overflow:hidden; white-space:nowrap; text-overflow:ellipsis; text-align:left; }
+.tab .x { width:22px; height:22px; margin-right:6px; border-radius:50%; font-size:15px; }
+.tab .x:hover, #new-tab:hover { background:rgba(255,229,28,.18); }
+#new-tab { flex:none; width:30px; height:30px; margin-bottom:3px; border-radius:50%; font-size:19px; color:#ffe51c; }
+.search .nav-btn { display:none; }
+.browser.active .search .nav-btn { display:grid; place-items:center; width:100%; min-width:0; padding:0; border:0; border-radius:0; background:transparent; color:#ffe51c; cursor:pointer; }
+.nav-btn svg { width:22px; height:22px; fill:none; stroke:currentColor; stroke-width:3.2; stroke-linecap:round; stroke-linejoin:round; }
+.browser.active .search .nav-btn:hover:not(:disabled) { background:rgba(255,229,28,.14); }
+.browser.active .search .nav-btn:disabled { opacity:.28; cursor:default; }
+.browser.active .search { grid-template-columns:42px 42px 42px minmax(0,1fr); }
+.browser.active .go { display:none; }
+#view iframe[hidden] { display:none; }
+@media(max-width:620px) { .brand span { display:none; } .topbar { gap:8px; } }
+#internal{order:2;flex:1;min-height:0;overflow:auto;margin-top:8px}#internal[hidden]{display:none}
+#internal .settings-dialog{width:min(720px,100%);max-height:none;margin:0 auto}
+#internal #close-settings,#internal #cancel-settings,#internal #mode,#internal label[for=mode]{display:none}
+</style>
+</head>
+<body>
+<div class="shell">
+  <header class="topbar">
+    <a class="brand" href="#yllw" aria-label="YLLW home"><strong>YLLW</strong><span>/ proxy</span></a>
+    <div id="tabs"></div>
+  </header>
+
+  <main class="main">
+    <aside class="rail" id="rail">
+      <button class="menu-toggle" id="menu-toggle" type="button" aria-expanded="true" aria-controls="rail" aria-label="Collapse menu">
+        <span aria-hidden="true">☰</span><span class="menu-label">MENU</span>
+      </button>
+      <h2>Proxy</h2>
+      <button class="rail-item" id="open-settings" type="button" aria-haspopup="dialog">
+        <span class="icon" aria-hidden="true">&#x2699;</span><strong>Settings</strong>
+      </button>
+      <div class="rail-spacer"></div>
+    </aside>
+
+    <section class="browser" id="browser">
+      <h1 class="search-title" id="yllw">YLLW</h1>
+      <form class="search" id="nav" role="search">
+        <button class="nav-btn" type="button" id="back" aria-label="Back" title="Back" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12H5M11 5l-7 7 7 7"/></svg></button>
+        <button class="nav-btn" type="button" id="forward" aria-label="Forward" title="Forward" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h15M13 5l7 7-7 7"/></svg></button>
+        <button class="nav-btn" type="button" id="reload" aria-label="Reload" title="Reload" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2.3 6.6M20 4v7h-7"/></svg></button>
+        <label class="search-field" for="url">
+          <span class="prompt" aria-hidden="true">&gt;</span>
+          <input id="url" name="url" type="text" inputmode="url" autocomplete="url" placeholder="enter target address" aria-label="Target address" />
+        </label>
+        <button class="go" type="submit" aria-label="Navigate">&#x2192;</button>
+      </form>
+      <div class="status" id="status" role="status">Connect to your relay to start.</div>
+      <div id="view"></div>
+    </section>
+  </main>
+
+  <div class="settings-overlay" id="settings-overlay" hidden="hidden">
+    <section class="settings-dialog" id="settings-dialog"
+      role="dialog" aria-modal="true" aria-labelledby="settings-title">
+
+      <div class="settings-heading">
+        <h2 id="settings-title">Proxy settings</h2>
+        <button class="close-settings" id="close-settings"
+          type="button" aria-label="Close settings">&times;</button>
+      </div>
+
+      <div class="settings-tabs" role="tablist" aria-label="Settings sections">
+        <button class="settings-tab" id="tab-relay" type="button"
+          role="tab" aria-selected="true" aria-controls="panel-relay">
+          Relay Settings
+        </button>
+        <button class="settings-tab" id="tab-search" type="button"
+          role="tab" aria-selected="false" aria-controls="panel-search">
+          Default Search
+        </button>
+        <button class="settings-tab" id="tab-errors" type="button"
+          role="tab" aria-selected="false" aria-controls="panel-errors">
+          Page Errors
+        </button>
+      </div>
+
+      <form id="conn">
+        <div class="settings-panel" id="panel-relay"
+          role="tabpanel" aria-labelledby="tab-relay">
+
+          <label for="mode">Server type</label>
+          <select id="mode" aria-label="Server type">
+            <option value="wisp" selected>Wisp</option>
+          </select>
+
+          <label for="server">Server URL</label>
+          <input id="server" name="server" type="text"
+            value="wss://wisp.mercurywork.shop/"
+            aria-label="Relay address" spellcheck="false" required />
+
+
+          <p class="settings-status" id="settings-status"
+            role="status" aria-live="polite"></p>
+
+          <div class="settings-actions">
+            <button id="cancel-settings" type="button">Cancel</button>
+            <button id="connect-settings" type="submit">Connect</button>
+          </div>
+        </div>
+
+        <div class="settings-panel" id="panel-search"
+          role="tabpanel" aria-labelledby="tab-search" hidden>
+
+          <label for="search-engine">Default search engine</label>
+          <select id="search-engine" aria-label="Search engine">
+            <option value="duckduckgo-html">DuckDuckGo HTML</option>
+            <option value="duckduckgo">DuckDuckGo</option>
+            <option value="google">Google</option>
+            <option value="bing">Bing</option>
+            <option value="brave">Brave Search</option>
+          </select>
+
+          <p class="settings-status">
+            This search engine is used when you enter text instead of a web address.
+          </p>
+        </div>
+
+        <div class="settings-panel" id="panel-errors"
+          role="tabpanel" aria-labelledby="tab-errors" hidden>
+
+          <details id="log-wrap" open>
+            <summary>Page error log</summary>
+            <pre id="log"></pre>
+          </details>
+        </div>
+      </form>
+    </section>
+  </div>
+
+  <footer class="footer"><span>YLLW:// interface build 00.2</span></footer>
+</div>
+
+<script>
+(() => {
+  const open = document.getElementById('open-settings');
+  const overlay = document.getElementById('settings-overlay');
+  const dialog = document.getElementById('settings-dialog');
+  const close = document.getElementById('close-settings');
+  const cancel = document.getElementById('cancel-settings');
+  const form = document.getElementById('conn');
+  const status = document.getElementById('status');
+  const browser = document.getElementById('browser');
+  const main = document.querySelector('.main');
+  const menuToggle = document.getElementById('menu-toggle');
+
+  const tabs = [
+    {
+      button: document.getElementById('tab-relay'),
+      panel: document.getElementById('panel-relay')
+    },
+    {
+      button: document.getElementById('tab-search'),
+      panel: document.getElementById('panel-search')
+    },
+    {
+      button: document.getElementById('tab-errors'),
+      panel: document.getElementById('panel-errors')
+    }
+  ];
+
+  function selectTab(index) {
+    tabs.forEach((tab, i) => {
+      const selected = i === index;
+      tab.button.setAttribute('aria-selected', String(selected));
+      tab.button.tabIndex = selected ? 0 : -1;
+      tab.panel.hidden = !selected;
+    });
+  }
+
+  tabs.forEach((tab, index) => {
+    tab.button.addEventListener('click', () => selectTab(index));
+
+    tab.button.addEventListener('keydown', e => {
+      let next = index;
+
+      if (e.key === 'ArrowRight') next = (index + 1) % tabs.length;
+      else if (e.key === 'ArrowLeft') next = (index - 1 + tabs.length) % tabs.length;
+      else return;
+
+      e.preventDefault();
+      selectTab(next);
+      tabs[next].button.focus();
+    });
+  });
+
+  function openSettings() {
+    overlay.hidden = false;
+    selectTab(0);
+    tabs[0].button.focus();
+  }
+
+  function closeSettings() {
+    overlay.hidden = true;
+    open.focus();
+  }
+
+  menuToggle.addEventListener('click', () => {
+    const expanded = main.classList.toggle('menu-expanded');
+    menuToggle.setAttribute('aria-expanded', String(expanded));
+    menuToggle.setAttribute('aria-label',
+      expanded ? 'Collapse menu' : 'Expand menu');
+  });
+
+  open.addEventListener('click', openSettings);
+  close.addEventListener('click', closeSettings);
+  cancel.addEventListener('click', closeSettings);
+
+  dialog.addEventListener('click', e => e.stopPropagation());
+  overlay.addEventListener('click', e => e.stopPropagation());
+
+  document.addEventListener('keydown', e => {
+    if (e.key === 'Escape' && !overlay.hidden) {
+      e.preventDefault();
+      closeSettings();
+    }
+  });
+
+  form.addEventListener('submit', () => {
+    overlay.hidden = true;
+  });
+
+  const statusObserver = new MutationObserver(() => {
+    document.getElementById('settings-status').textContent =
+      status.textContent;
+  });
+
+  statusObserver.observe(status, {
+    childList: true,
+    characterData: true,
+    subtree: true
+  });
+
+  selectTab(0);
+})();
+</script>
+<script>
+const $ = id => document.getElementById(id);
+const say = t => { $('status').textContent = t; $('settings-status').textContent = t; };
+const log = t => { $('log').textContent += t + '\n'; };
+const SEARCH = {
+  'duckduckgo-html': 'https://html.duckduckgo.com/html/?q=', duckduckgo: 'https://duckduckgo.com/?q=',
+  google: 'https://www.google.com/search?q=', bing: 'https://www.bing.com/search?q=', brave: 'https://search.brave.com/search?q='
+};
+const store = {
+  get: k => { try { return localStorage.getItem(k); } catch { return null; } },
+  set: (k, v) => { try { localStorage.setItem(k, v); } catch {} }
+};
+addEventListener('error', e => log(e.message));
+addEventListener('unhandledrejection', e => log(String(e.reason?.message || e.reason)));
+
+let controller, ready, registration;
+const DEFAULT_WISP = 'wss://wisp.mercurywork.shop/';
+const NPM = 'https://cdn.jsdelivr.net/npm/@mercuryworkshop/';
+
+const script = src => new Promise((yes, no) => {
+  document.head.append(el('script', { src, onload: yes, onerror: () => no(new Error('Could not load ' + src)) }));
+});
+// Ask the controller which Scramjet version it needs, and remember the pair
+async function versions() {
+  const saved = store.get('yllw-versions');
+  if (saved) return JSON.parse(saved);
+  const response = await fetch(NPM + 'scramjet-controller@latest/package.json');
+  if (!response.ok) throw new Error('Could not look up Scramjet versions');
+  const pkg = await response.json();
+  const needs = { ...pkg.peerDependencies, ...pkg.dependencies }['@mercuryworkshop/scramjet'];
+  const found = { c: pkg.version, s: /^workspace/.test(needs || 'workspace') ? 'latest' : needs };
+  store.set('yllw-versions', JSON.stringify(found));
+  return found;
+}
+async function start() {
+  if (location.protocol === 'file:' || !navigator.serviceWorker)
+    throw new Error('Run "python3 -m http.server" and open http://localhost:8000/YllwProxy.html');
+  const { c, s } = await versions();
+  registration = await navigator.serviceWorker.register('/sw.js?' + new URLSearchParams({ c, s }));
+  await navigator.serviceWorker.ready;
+  if (!navigator.serviceWorker.controller)
+    await new Promise(r => navigator.serviceWorker.addEventListener('controllerchange', r, { once: true }));
+  await script('/scramjet/scramjet.js');
+  await script('/controller/controller.api.js');
+  await script(NPM + 'libcurl-transport@2/dist/index.js');
+}
+async function connect() {
+  say('Connecting');
+  await ready;
+  const url = $('server').value.replace(/\/?$/, '/');
+  const transport = new LibcurlTransport.LibcurlClient({ wisp: url });
+  if (controller) await controller.setTransport(transport);
+  else {
+    const made = new $scramjetController.Controller({
+      serviceworker: navigator.serviceWorker.controller || registration.active, transport });
+    await made.wait();
+    controller = made;
+  }
+  store.set('yllw-wisp3', url);
+  say('Ready');
+}
+
+// Turn a proxied (or plain) link into the real web address
+function realUrl(href, base) {
+  try {
+    const u = new URL(href, base);
+    const match = /^\/~\/sj\/[^/]+\/[^/]+\/(.+)$/.exec(u.pathname);
+    if (match) {
+      const url = decodeURIComponent(match[1]);
+      return url + (url.includes('?') ? '' : u.search) + u.hash;
+    }
+    return /^https?:$/.test(u.protocol) && u.origin !== location.origin ? u.href : null;
+  } catch { return null; }
+}
+function openTab(url) { newTab(); go(url); }
+
+// Make new-tab links and window.open in a proxied page (and its frames) open YLLW tabs
+function hookWindow(win, tab) {
+  try {
+    if (!win.yllwHooked) {
+      win.yllwHooked = true;
+      const onClick = e => {
+        const link = e.composedPath().find(n => n.matches?.('a[href], area[href]'));
+        if (!link || e.defaultPrevented || e.button > 1) return;
+        const target = link.getAttribute('target') || win.document.querySelector('base[target]')?.getAttribute('target');
+        if (target !== '_blank' && e.button !== 1 && !e.ctrlKey && !e.metaKey) return;
+        const url = realUrl(link.href, tab.url);
+        if (!url) return;
+        e.preventDefault();
+        openTab(url);
+      };
+      win.addEventListener('click', onClick);
+      win.addEventListener('auxclick', onClick);
+      const nativeOpen = win.open;
+      win.open = function (address, target, features) {
+        const url = address && (!target || target === '_blank') ? realUrl(String(address), tab.url) : null;
+        if (!url) return nativeOpen.call(win, address, target, features);
+        openTab(url);
+        return null;
+      };
+    }
+    for (let i = 0; i < win.frames.length; i++) hookWindow(win.frames[i], tab);
+  } catch {}
+}
+
+// The real address is the last part of /~/sj/<controller>/<frame>/<address>
+function watchFrame(tab) {
+  const timer = setInterval(() => {
+    const frame = tab.sj?.frame;
+    if (!frame?.isConnected) return clearInterval(timer);
+    hookWindow(frame.contentWindow, tab);
+    try {
+      const here = frame.contentWindow.location;
+      const match = /^\/~\/sj\/[^/]+\/[^/]+\/(.+)$/.exec(here.pathname);
+      if (!match) return;
+      let url = decodeURIComponent(match[1]);
+      if (here.search && !url.includes('?')) url += here.search;
+      const title = frame.contentDocument.title || new URL(url).hostname;
+      if (url === tab.url && title === tab.title) return;
+      tab.url = url; tab.title = title;
+      render();
+    } catch {}
+  }, 250);
+}
+
+/* Tabs */
+const tabs = [];
+let current;
+const el = (tag, props) => Object.assign(document.createElement(tag), props);
+
+function render() {
+  const items = tabs.map(tab => {
+    const item = el('div', { className: tab === current ? 'tab on' : 'tab', onauxclick: e => { if (e.button === 1) closeTab(tab); } });
+    item.append(el('button', { type: 'button', className: 'title', textContent: tab.title, title: tab.title, onclick: () => activate(tab) }),
+      el('button', { type: 'button', className: 'x', textContent: '\u00d7', title: 'Close tab', onclick: () => closeTab(tab) }));
+    return item;
+  });
+  $('tabs').replaceChildren(...items, el('button', { type: 'button', id: 'new-tab', textContent: '+', title: 'New tab', onclick: newTab }));
+  const tab = current, settings = tab.page === 'settings', web = !!tab.sj && !tab.page;
+  tabs.forEach(t => { if (t.sj) t.sj.frame.hidden = t !== tab || !!t.page; });
+  $('view').style.display = settings ? 'none' : '';
+  $('internal').hidden = !settings;
+  $('browser').classList.toggle('active', web || settings);
+  if (document.activeElement !== $('url')) $('url').value = settings ? 'yllw://settings' : tab.url;
+  $('back').disabled = !(web || settings);
+  $('forward').disabled = $('reload').disabled = !web;
+}
+function activate(tab) { $('url').blur(); current = tab; render(); }
+function newTab() {
+  tabs.push(current = { title: 'New tab', url: '', sj: null, page: '' });
+  render();
+  $('url').focus();
+}
+function closeTab(tab) {
+  const i = tabs.indexOf(tab);
+  tab.sj?.frame.remove();
+  tabs.splice(i, 1);
+  if (!tabs.length) return newTab();
+  if (tab === current) current = tabs[Math.min(i, tabs.length - 1)];
+  render();
+}
+
+async function go(input) {
+  const value = input.trim(), tab = current;
+  $('url').blur();
+  if (!value) return;
+  if (value.startsWith('yllw://')) {
+    tab.page = value === 'yllw://settings' ? 'settings' : '';
+    tab.title = tab.page ? 'Settings' : 'New tab';
+    return render();
+  }
+  const isUrl = /^https?:\/\//i.test(value) || /^[^\s\/]+\.[a-z]{2,}(:\d+)?(\/\S*)?$/i.test(value) || /^(localhost|\d+(\.\d+){3})(:\d+)?(\/\S*)?$/.test(value);
+  const url = isUrl ? (/^https?:/i.test(value) ? value : 'https://' + value)
+    : SEARCH[$('search-engine').value] + encodeURIComponent(value);
+  try {
+    say('Loading ' + url);
+    await connected;
+    if (!tabs.includes(tab)) return;
+    if (!tab.sj) {
+      const element = el('iframe', { allow: 'autoplay; fullscreen; clipboard-write', allowFullscreen: true });
+      $('view').append(element);
+      const sj = controller.createFrame(element);
+      tab.sj = { frame: element, go: u => sj.go(u), back: () => sj.back(), forward: () => sj.forward(), reload: () => sj.reload() };
+      element.addEventListener('load', () => say('Ready'));
+      watchFrame(tab);
+    }
+    tab.page = '';
+    tab.url = url;
+    tab.title = new URL(url).hostname;
+    render();
+    tab.sj.go(url);
+  } catch (e) { say(e.message); log(e.message); }
+}
+
+/* Settings page */
+const page = el('div', { id: 'internal', hidden: true });
+page.append($('settings-dialog'));
+$('browser').append(page);
+const gear = $('open-settings'), button = gear.cloneNode(true);
+gear.replaceWith(button);
+button.onclick = () => {
+  const open = tabs.find(t => t.page === 'settings');
+  if (open) return activate(open);
+  newTab();
+  go('yllw://settings');
+};
+
+$('nav').onsubmit = e => { e.preventDefault(); go($('url').value); };
+$('back').onclick = () => {
+  if (current.page) { current.page = ''; current.title = current.sj ? current.url : 'New tab'; return render(); }
+  current.sj?.back();
+};
+$('forward').onclick = () => current.sj?.forward();
+$('reload').onclick = () => current.sj?.reload();
+$('conn').onsubmit = e => { e.preventDefault(); connect().catch(err => { say(err.message); log(err.message); }); };
+$('search-engine').value = SEARCH[store.get('yllw-search-engine')] ? store.get('yllw-search-engine') : 'duckduckgo-html';
+$('search-engine').onchange = () => store.set('yllw-search-engine', $('search-engine').value);
+$('server').value = store.get('yllw-wisp3') || DEFAULT_WISP;
+
+newTab();
+ready = start();
+const connected = connect();
+connected.catch(e => { say(e.message); log(e.message); });
+</script>
+</body>
+</html>
