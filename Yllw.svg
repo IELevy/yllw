@@ -665,9 +665,13 @@ let controller, ready, registration;
 const BASE = new URL('./', location.href).pathname; // works in any folder
 // Name each step, and give up instead of waiting forever
 const step = (label, promise) => {
-  say('Connecting: ' + label);
-  return Promise.race([promise, new Promise((_, no) =>
-    setTimeout(() => no(new Error('Timed out while ' + label)), 30000))]);
+  let seconds = 0;
+  const show = () => say(`Connecting: ${label} (${seconds}s)`);
+  show();
+  log('Step: ' + label);
+  const tick = setInterval(() => { seconds++; show(); }, 1000);
+  const limit = new Promise((_, no) => setTimeout(() => no(new Error('Timed out while ' + label)), 30000));
+  return Promise.race([promise, limit]).finally(() => clearInterval(tick));
 };
 const DEFAULT_WISP = 'wss://wisp.mercurywork.shop/';
 const NPM = 'https://cdn.jsdelivr.net/npm/@mercuryworkshop/';
@@ -700,8 +704,8 @@ async function start() {
   await step('loading libcurl', script(NPM + 'libcurl-transport@2/dist/index.js'));
 }
 async function connect() {
-  say('Connecting');
   await ready;
+  say('Connecting');
   const url = $('server').value.replace(/\/?$/, '/');
   const transport = new LibcurlTransport.LibcurlClient({ wisp: url });
   if (controller) await controller.setTransport(transport);
