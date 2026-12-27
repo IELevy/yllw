@@ -673,30 +673,30 @@ const DEFAULT_WISP = 'wss://wisp.mercurywork.shop/';
 const NPM = 'https://cdn.jsdelivr.net/npm/@mercuryworkshop/';
 
 const script = src => new Promise((yes, no) => {
-  document.head.append(el('script', { src, onload: yes, onerror: () => no(new Error('Could not load ' + src)) }));
+  document.head.append(el('script', { src, onload: yes, onerror: async () => {
+    const status = await fetch(src).then(r => r.status, e => e.message);
+    no(new Error(`Could not load ${src} (status ${status})`));
+  } }));
 });
-// Ask the controller which Scramjet version it needs, and remember the pair
-async function versions() {
-  const saved = store.get('yllw-versions');
-  if (saved) return JSON.parse(saved);
-  const response = await fetch(NPM + 'scramjet-controller@latest/package.json');
-  if (!response.ok) throw new Error('Could not look up Scramjet versions');
-  const pkg = await response.json();
-  const needs = { ...pkg.peerDependencies, ...pkg.dependencies }['@mercuryworkshop/scramjet'];
-  const found = { c: pkg.version, s: /^workspace/.test(needs || 'workspace') ? 'latest' : needs };
-  store.set('yllw-versions', JSON.stringify(found));
-  return found;
-}
+// A matching pair. npm's "latest" tag for Scramjet can still point at v1, so don't use it
+const VERSIONS = { c: '0.1.0', s: '2.1.0' };
 async function start() {
   if (location.protocol === 'file:' || !navigator.serviceWorker)
     throw new Error('Run "python3 -m http.server" and open http://localhost:8000/YllwProxy.html');
-  const { c, s } = await step('looking up versions', versions());
-  registration = await step('registering sw.js', navigator.serviceWorker.register(BASE + 'sw.js?' + new URLSearchParams({ c, s })));
-  await step('starting the service worker', navigator.serviceWorker.ready);
-  if (!navigator.serviceWorker.controller)
-    await step('waiting for the service worker (try reloading)', new Promise(r => navigator.serviceWorker.addEventListener('controllerchange', r, { once: true })));
-  await step('loading scramjet.js', script(BASE + 'scramjet/scramjet.js'));
-  await step('loading the controller', script(BASE + 'controller/controller.api.js'));
+  const address = BASE + 'sw.js?' + new URLSearchParams(VERSIONS);
+  registration = await step('registering sw.js', navigator.serviceWorker.register(address));
+  // an older worker may still be in control: wait for this exact one
+  const wanted = new URL(address, location.href).href;
+  await step('starting the service worker (try reloading)', new Promise(done => {
+    const check = () => { if (navigator.serviceWorker.controller?.scriptURL === wanted) done(); };
+    navigator.serviceWorker.addEventListener('controllerchange', check);
+    check();
+  }));
+  await step('loading scramjet.js', script(`${NPM}scramjet@${VERSIONS.s}/dist/scramjet.js`));
+  await step('loading the controller', script(`${NPM}scramjet-controller@${VERSIONS.c}/dist/controller.api.js`));
+  // proxied pages get the engine through these paths, so make sure sw.js answers them
+  const probe = await step('checking sw.js', fetch(BASE + 'scramjet/scramjet.js'));
+  if (!probe.ok) throw new Error('sw.js is not serving the engine files. Upload the latest sw.js next to this page, then unregister the old worker.');
   await step('loading libcurl', script(NPM + 'libcurl-transport@2/dist/index.js'));
 }
 async function connect() {
