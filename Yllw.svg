@@ -486,7 +486,10 @@ body#page { width:100%; height:100%; margin:0; }
             <option value="wisp" selected="">Wisp</option>
           </select>
 
-          <label for="server">Server URL</label>
+          <label for="wisp-list">Wisp server</label>
+          <select id="wisp-list"></select>
+
+          <label for="server">Custom server URL</label>
           <input id="server" name="server" type="text" value="wss://wisp.mercurywork.shop/" aria-label="Relay address" spellcheck="false" required="" />
 
 
@@ -703,65 +706,111 @@ async function start() {
   if (!probe.ok) throw new Error('sw.js is not serving the engine files. Upload the latest sw.js next to this page, then unregister the old worker.');
   await step('loading libcurl', script(NPM + 'libcurl-transport@2/dist/index.js'));
 }
-async function connect() {
-  await ready;
-  say('Connecting');
-  const url = $('server').value.replace(/\/?$/, '/');
-  const transport = new LibcurlTransport.LibcurlClient({ wisp: url });
-  if (controller) await controller.setTransport(transport);
-  else {
-    const made = new $scramjetController.Controller({
-      serviceworker: navigator.serviceWorker.controller || registration.active, transport,
-      config: { prefix: BASE + '~/sj/', scramjetPath: BASE + 'scramjet/scramjet.js',
-        wasmPath: BASE + 'scramjet/scramjet.wasm', injectPath: BASE + 'controller/controller.inject.js' } });
-    await step('starting the controller', made.wait());
-    controller = made;
+/* Server list */
+const WISPS = [
+  'wss://math-test-k.2805hammandrive.shop/wisp/Nim9exJQpTaXJOMCCsba-NOsuTD3dhfq/',
+  'wss://math-test-k.cloudmoon.cfd/wisp/Nim9exJQpTaXJOMCCsba-NOsuTD3dhfq/',
+  'wss://wisp.mercurywork.shop/',
+  'wss://anura.pro/wisp/'
+];
+const LOOK = { good: ['#4ade80', '🟢 works'], bad: ['#ff5555', '🔴 failed'], untried: ['#89919a', '⚪ not tried'] };
+const health = new Map();
+let attempt = 0, active = '';
+
+function paint() {
+  const list = $('wisp-list');
+  const custom = $('server').value.replace(/\/?$/, '/');
+  for (const option of list.options) {
+    const url = option.value === 'custom' ? custom : option.value;
+    const [color, mark] = LOOK[health.get(url) || 'untried'];
+    const name = option.value === 'custom' ? 'Custom server' : new URL(url).host;
+    option.textContent = `${mark}: ${name}`;
+    option.style.color = color;
   }
-  store.set('yllw-wisp3', url);
-  say('Ready');
+  list.style.color = list.selectedOptions[0].style.color;
+  const isCustom = list.value === 'custom';
+  $('server').required = isCustom;
+  $('server').hidden = document.querySelector('label[for=server]').hidden = !isCustom;
 }
 
-// Turn a proxied (or plain) link into the real web address
-function realUrl(href, base) {
-  try {
-    const u = new URL(href, base);
-    const match = /\/~\/sj\/[^/]+\/[^/]+\/(.+)$/.exec(u.pathname);
-    if (match) {
-      const url = decodeURIComponent(match[1]);
-      return url + (url.includes('?') ? '' : u.search) + u.hash;
-    }
-    return /^https?:$/.test(u.protocol) && u.origin !== location.origin ? u.href : null;
-  } catch { return null; }
+// Send a real request through the server: opening the socket alone proves nothing
+function probe(url) {
+  return new Promise(done => {
+    let socket, timer;
+    const finish = ok => { clearTimeout(timer); socket?.close(); done(ok); };
+    const packet = (type, payload) => {
+      const bytes = new Uint8Array(5 + payload.length);
+      bytes[0] = type; bytes[1] = 1; // stream 1
+      bytes.set(payload, 5);
+      return bytes;
+    };
+    const text = t => new TextEncoder().encode(t);
+    try {
+      socket = new WebSocket(url);
+      socket.binaryType = 'arraybuffer';
+      timer = setTimeout(() => finish(false), 8000);
+      let opened = false;
+      socket.onmessage = e => {
+        const data = new DataView(e.data), type = data.getUint8(0), stream = data.getUint32(1, true);
+        if (stream === 0 && type === 3 && !opened) {
+          opened = true;
+          socket.send(packet(1, [1, 80, 0, ...text('example.com')])); // TCP, port 80
+          socket.send(packet(2, text('HEAD / HTTP/1.1\r\nHost: example.com\r\nConnection: close\r\n\r\n')));
+        } else if (stream === 1 && type === 2) finish(true);
+        else if (stream === 1 && type === 4) finish(false);
+      };
+      socket.onerror = socket.onclose = () => finish(false);
+    } catch { finish(false); }
+  });
 }
-function openTab(url) { newTab(); go(url); }
 
-// Make new-tab links and window.open in a proxied page (and its frames) open YLLW tabs
-function hookWindow(win, tab) {
-  try {
-    if (!win.yllwHooked) {
-      win.yllwHooked = true;
-      const onClick = e => {
-        const link = e.composedPath().find(n => n.matches?.('a[href], area[href]'));
-        if (!link || e.defaultPrevented || e.button > 1) return;
-        const target = link.getAttribute('target') || win.document.querySelector('base[target]')?.getAttribute('target');
-        if (target !== '_blank' && e.button !== 1 && !e.ctrlKey && !e.metaKey) return;
-        const url = realUrl(link.href, tab.url);
-        if (!url) return;
-        e.preventDefault();
-        openTab(url);
-      };
-      win.addEventListener('click', onClick);
-      win.addEventListener('auxclick', onClick);
-      const nativeOpen = win.open;
-      win.open = function (address, target, features) {
-        const url = address && (!target || target === '_blank') ? realUrl(String(address), tab.url) : null;
-        if (!url) return nativeOpen.call(win, address, target, features);
-        openTab(url);
-        return null;
-      };
+// Try the given servers in order and keep the first that works
+async function connect(urls) {
+  const mine = ++attempt;
+  active = '';
+  await ready;
+  for (const raw of urls) {
+    const url = raw.replace(/\/?$/, '/');
+    say('Testing ' + url.split('/')[2]);
+    const ok = await probe(url);
+    if (mine !== attempt) return connected;
+    health.set(url, ok ? 'good' : 'bad');
+    paint();
+    if (!ok) { log('Server failed: ' + url); continue; }
+    const transport = new LibcurlTransport.LibcurlClient({ wisp: url });
+    if (controller) await controller.setTransport(transport);
+    else {
+      const made = new $scramjetController.Controller({
+        serviceworker: navigator.serviceWorker.controller || registration.active, transport,
+        config: { prefix: BASE + '~/sj/', scramjetPath: BASE + 'scramjet/scramjet.js',
+          wasmPath: BASE + 'scramjet/scramjet.wasm', injectPath: BASE + 'controller/controller.inject.js' } });
+      await step('starting the controller', made.wait());
+      controller = made;
     }
-    for (let i = 0; i < win.frames.length; i++) hookWindow(win.frames[i], tab);
-  } catch {}
+    active = url;
+    const listed = WISPS.includes(url);
+    $('wisp-list').value = listed ? url : 'custom';
+    paint();
+    store.set('yllw-choice', listed ? '' : url);
+    say('Ready');
+    return;
+  }
+  const message = urls.length > 1 ? 'No server worked. Try a custom one in Settings.' : 'That server did not work.';
+  say(message);
+  throw new Error(message);
+}
+
+// Called after a page loads: don't report "Ready" over an error page
+async function pageLoaded(frame) {
+  let body = '';
+  try { body = frame.contentDocument.body?.textContent || ''; } catch {}
+  if (!body.includes('Internal Service Worker Error')) { if (active) say('Ready'); return; }
+  say('Checking the server');
+  const ok = await probe(active);
+  health.set(active, ok ? 'good' : 'bad');
+  paint();
+  say(ok ? 'Could not load the page: the server works, but this site did not respond'
+    : 'Server connection failed. Pick another in Settings.');
 }
 
 // The real address is the last part of /~/sj/<controller>/<frame>/<address>
@@ -786,6 +835,7 @@ function watchFrame(tab) {
 
 /* Tabs */
 const tabs = [];
+let connected;
 let current;
 const el = (tag, props) => Object.assign(document.createElement(tag), props);
 
@@ -842,7 +892,7 @@ async function go(input) {
       $('view').append(element);
       const sj = controller.createFrame(element);
       tab.sj = { frame: element, go: u => sj.go(u), back: () => sj.back(), forward: () => sj.forward(), reload: () => sj.reload() };
-      element.addEventListener('load', () => say('Ready'));
+      element.addEventListener('load', () => pageLoaded(element));
       watchFrame(tab);
     }
     tab.page = '';
@@ -873,15 +923,25 @@ $('back').onclick = () => {
 };
 $('forward').onclick = () => current.sj?.forward();
 $('reload').onclick = () => current.sj?.reload();
-$('conn').onsubmit = e => { e.preventDefault(); connect().catch(err => { say(err.message); log(err.message); }); };
+const report = err => { say(err.message); log(err.message); };
+const use = urls => { connected = connect(urls); connected.catch(report); };
+$('conn').onsubmit = e => {
+  e.preventDefault();
+  const choice = $('wisp-list').value;
+  use([choice === 'custom' ? $('server').value : choice]);
+};
 $('search-engine').value = SEARCH[store.get('yllw-search-engine')] ? store.get('yllw-search-engine') : 'duckduckgo-html';
 $('search-engine').onchange = () => store.set('yllw-search-engine', $('search-engine').value);
-$('server').value = store.get('yllw-wisp3') || DEFAULT_WISP;
+$('wisp-list').replaceChildren(...[...WISPS, 'custom'].map(value => el('option', { value })));
+$('server').value = store.get('yllw-choice') || '';
+$('wisp-list').value = $('server').value ? 'custom' : WISPS[0];
+$('wisp-list').onchange = () => { paint(); if ($('wisp-list').value !== 'custom') use([$('wisp-list').value]); };
+$('server').oninput = paint;
+paint();
 
 newTab();
 ready = start();
-const connected = connect();
-connected.catch(e => { say(e.message); log(e.message); });
+use($('wisp-list').value === 'custom' ? [$('server').value] : WISPS);
 
 ]]></script>
 </svg>
