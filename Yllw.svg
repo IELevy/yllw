@@ -711,7 +711,8 @@ const WISPS = [
   'wss://math-test-k.2805hammandrive.shop/wisp/Nim9exJQpTaXJOMCCsba-NOsuTD3dhfq/',
   'wss://math-test-k.cloudmoon.cfd/wisp/Nim9exJQpTaXJOMCCsba-NOsuTD3dhfq/',
   'wss://wisp.mercurywork.shop/',
-  'wss://anura.pro/wisp/'
+  'wss://anura.pro/wisp/',
+  'wss://korona.thewhitedoveschools.org/wisp/Nim9exJQpTaXJOMCCsba-NOsuTD3dhfq/'
 ];
 const LOOK = { good: ['#4ade80', '🟢 works'], bad: ['#ff5555', '🔴 failed'], untried: ['#89919a', '⚪ not tried'] };
 const health = new Map();
